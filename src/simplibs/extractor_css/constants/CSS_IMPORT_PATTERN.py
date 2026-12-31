@@ -3,10 +3,10 @@ from typing import Final
 
 
 CSS_IMPORT_PATTERN: Final[re.Pattern[str]] = re.compile(
-    r"""^[ \t]*(?P<at>@)(?:import|use|forward)(?![\w-])""",
+    r"""(?:^|(?<=;))[ \t]*(?P<at>@)(?:import|use|forward)(?![\w-])(?![ \t]*:)""",
     re.MULTILINE | re.IGNORECASE,
 )
-"""The start of a statement that pulls in another stylesheet, at the beginning of a line: `@import`, `@use`, `@forward`."""
+"""The start of a statement that pulls in another stylesheet, at the beginning of a line or behind a `;`: `@import`, `@use`, `@forward` (not a Less variable `@use:`)."""
 
 
 _DESIGN_NOTES = """
@@ -23,9 +23,13 @@ may contain a semicolon).
 `@use` and `@forward`. All of them say "this file needs that one", which is
 what a profile without imports leaves out.
 
+## Where It Looks
+At the start of a line and behind a `;`, so several statements on one line are
+all found.
+
 ## What It Leaves
-A statement that is not the first thing on its line (a minified file). The
-name must end there: `@use-foo` is not `@use`.
+A statement behind a `}` on the same line, and the Less variables `@use:`,
+`@import:` and `@forward:`. The name must end there: `@use-foo` is not `@use`.
 
 ## The Group `at`
 The position of the `@` itself. The match may start with blanks, but whether

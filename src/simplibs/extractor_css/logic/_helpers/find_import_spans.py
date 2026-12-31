@@ -1,4 +1,5 @@
 from simplibs.text import Span
+# Outers
 from ...constants import CSS_BLOCK_MARKS_PATTERN, CSS_IMPORT_PATTERN
 # Inners
 from .CssScan import CssScan
@@ -22,12 +23,20 @@ def _statement_end(blanked: str, protected: Protected, at: int) -> int:
     """Where a statement ends: after its semicolon, or at the end of its line if it has none."""
 
     # 1. The first structural mark outside a string decides; only a semicolon ends the statement
+    interpolation = 0
     for mark in CSS_BLOCK_MARKS_PATTERN.finditer(blanked, at):
-        if protected.contains(mark.start()):
+        position, character = mark.start(), mark.group()
+        if protected.contains(position):
             continue
-        if mark.group() == ";":
+        if character == "{" and blanked[position - 1] in "#@":
+            interpolation += 1                  # `#{ ... }` and `@{ ... }` are values
+        elif interpolation:
+            if character == "}":
+                interpolation -= 1
+        elif character == ";":
             return mark.end()
-        break
+        else:
+            break
 
     # 2. No semicolon before a brace (or at all): the line is the statement
     newline = blanked.find("\n", at)
@@ -42,7 +51,8 @@ def find_import_spans(text: str, scan: CssScan) -> list[Span]:
         scan: The result of `scan_css` for `text`.
 
     Returns:
-        A span for each `@import`, `@use` and `@forward` statement that begins a line.
+        A span for each `@import`, `@use` and `@forward` statement that begins a line or follows a `;`;
+        statements that share a line are one span.
     """
 
     # 1. Comments are blanked, so an `@import` in a comment is never seen
@@ -55,7 +65,12 @@ def find_import_spans(text: str, scan: CssScan) -> list[Span]:
         at = match.start("at")
         if protected.contains(at):
             continue
-        spans.append((_statement_start(text, at), _statement_end(blanked, protected, at)))
+        start, end = _statement_start(text, at), _statement_end(blanked, protected, at)
+
+        # 3. Statements that share a line are one span, so that the line can disappear whole
+        if spans and not text[spans[-1][1]:start].strip(" \t"):
+            start = spans.pop()[0]
+        spans.append((start, end))
 
     return spans
 
@@ -68,7 +83,8 @@ _DESIGN_NOTES = """
 
 ## The End of a Statement
 It is the first semicolon that is not inside a string or an address, so
-`@import "a;b.css";` is one statement. A statement that meets a brace first
+`@import "a;b.css";` is one statement. A `#{ ... }` or `@{ ... }` on the way is
+a value, so its braces and semicolons do not count. A statement that meets a brace first
 is not terminated (a damaged file), and then the line is taken: the cut never
 runs on into the rules that follow.
 
@@ -77,4 +93,7 @@ The blanks in front of it go with it when they reach back to a line break,
 so the whole line can disappear. A statement behind a comment (`/* c */ @import
 "a";`) is cut from the `@` on and leaves the comment alone; the comment is the
 business of the comment step.
+
+## Statements That Share a Line
+They are returned as one span, so that the line can disappear whole.
 """

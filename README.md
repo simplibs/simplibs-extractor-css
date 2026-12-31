@@ -279,10 +279,10 @@ Thirteen fixed values the rules, the scanner and the profiles are built from. Th
 | `CSS_LICENSE_START`            | `"/*!"` — how a comment that has to survive minification begins.                     |
 | `CSS_LICENSE_TAGS`             | `("@license", "@preserve")` — words that mark a comment as one to keep.              |
 | `CSS_MINIFIED_ENDING`          | `".min"` — what the stem of a minified stylesheet ends with.                         |
-| `CSS_TOKEN_PATTERN`            | Where the scanner stops in plain CSS: a quote, `/*`, `url(`.                         |
+| `CSS_TOKEN_PATTERN`            | Where the scanner stops in plain CSS: an escape, a quote, `/*`, `url(`.                      |
 | `CSS_LINE_TOKEN_PATTERN`       | Where the scanner stops in SCSS and Less: the same, and `//`.                        |
 | `CSS_BLOCK_MARKS_PATTERN`      | The braces and the semicolon that structure a stylesheet.                            |
-| `CSS_IMPORT_PATTERN`           | The start of `@import`, `@use` and `@forward` at the beginning of a line.            |
+| `CSS_IMPORT_PATTERN`           | The start of `@import`, `@use` and `@forward` at a line start or after `;`.            |
 
 ➡️ [README_EXTRACTOR_CSS_CONSTANTS](https://github.com/simplibs/simplibs-extractor-css/blob/main/docs/README_EXTRACTOR_CSS_CONSTANTS.md)
 
@@ -302,8 +302,21 @@ The entry point lives in this library's `pyproject.toml`; the extractor's `load_
 
 ## ⚠️ Exceptions
 
-The library defines no exceptions of its own, and **a stylesheet is never the cause of an error**: a file that looks damaged is a warning, not an exception. What can be raised is a structured
-[`simplibs.exception`](https://pypi.org/project/simplibs-exception/) card from a library it builds on, or a `ValidationError` for a wrong argument; a caller that wants "any error of the family" catches `SimpleError`.
+The library defines no exception class of its own, and **a stylesheet is never the cause of an error**: a file that looks damaged is a warning, not an exception. What can be raised is a structured
+[`simplibs.exception`](https://pypi.org/project/simplibs-exception/) card, and every refusal of a public function or action carries the mark `SimplibsExtractorError` of the extractor family:
+
+```python
+from simplibs.extractor.exceptions import SimplibsExtractorError
+from simplibs.extractor_css import css_outline
+
+try:
+    css_outline("a {}", max_depth=0)
+except SimplibsExtractorError as error:
+    print(error)                       # the card of the refused parameter
+```
+
+`except SimplibsExtractorError` catches the errors of the extractor and of its add-ons; `except SimpleError` catches those of all simplibs libraries. The class of an error stays what it is (a refused argument is still a
+`ValidationError`). A missing or unknown argument stays a plain `TypeError`. The mark is imported from `simplibs.extractor.exceptions`; this library does not re-export it.
 
 What is an exception and what is not:
 
@@ -313,7 +326,8 @@ What is an exception and what is not:
 | `css_outline` on a stylesheet whose braces do not pair up                                          | a `UserWarning`; the text comes back unchanged                                  |
 | The same inside an **extraction**                                                                  | **not raised**: the file stays in the output, marked `partial`, the warning is in the report |
 | A wrong **type or value** of an argument (`text=5`, `max_depth=0`)                                 | a `ValidationError` from `simplibs-validate`                                    |
-| A profile key that is taken, with `register_all(replace_existing=False)`                           | the card of the extractor's registry (`EXTRACTOR_PROFILE_EXISTS`)               |
+| A profile key that is taken, with `register_all(replace_existing=False)`                           | the card of the extractor's registry (`EXTRACTOR_PROFILE_EXISTS_ERROR`)         |
+| A language suffix that is taken, with `register_all(replace_existing=False)`                       | a `ParamError` of the extractor's registry (`EXTRACTOR_CONFIG_INVALID_ERROR`)   |
 
 Each helper README ends with the errors of its own package.
 

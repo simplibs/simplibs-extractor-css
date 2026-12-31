@@ -1,10 +1,11 @@
+from simplibs.extractor.exceptions import SimplibsExtractorError
 from simplibs.types import int_positive
 from simplibs.validate import validate_call
 # Inners
 from ._helpers import build_outline, scan_checked, warn_problems
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def css_outline(text: str, *, line_comments: bool = False, max_depth: int_positive | None = None) -> str:
     """Write an overview of a stylesheet: the headers of its blocks, without the declarations.
 

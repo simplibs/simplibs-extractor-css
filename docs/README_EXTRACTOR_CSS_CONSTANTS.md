@@ -172,10 +172,10 @@ Four compiled patterns. Three of them tell the scanner or a step *where to look*
 
 | Name                      | Matches                                                                       | Flags                    | Used by                       |
 |---------------------------|-------------------------------------------------------------------------------|--------------------------|-------------------------------|
-| `CSS_TOKEN_PATTERN`       | a quote, `/*`, or `url(` — where something interesting begins in plain CSS    | `IGNORECASE`             | the scanner, for `.css`       |
+| `CSS_TOKEN_PATTERN`       | an escape, a quote, `/*`, or `url(` — where something interesting begins in plain CSS | `IGNORECASE`             | the scanner, for `.css`       |
 | `CSS_LINE_TOKEN_PATTERN`  | the same, and `//` — where it begins in SCSS and Less                         | `IGNORECASE`             | the scanner, for `.scss`, `.less` |
 | `CSS_BLOCK_MARKS_PATTERN` | one of the three characters `{`, `}` and `;` that structure a stylesheet      | none                     | the outline, the end of an import |
-| `CSS_IMPORT_PATTERN`      | `@import`, `@use` or `@forward` at the start of a line (group `at` is the `@`) | `MULTILINE`, `IGNORECASE` | `remove_css_imports`          |
+| `CSS_IMPORT_PATTERN`      | `@import`, `@use` or `@forward` at the start of a line or behind a `;` (group `at` is the `@`) | `MULTILINE`, `IGNORECASE` | `remove_css_imports`          |
 
 **Example usage:**
 ```python
@@ -190,12 +190,12 @@ CSS_BLOCK_MARKS_PATTERN.findall("a { b: c; }")                     # -> ['{', ';
 
 **Under the hood:**
 ```python
-CSS_TOKEN_PATTERN: Final[re.Pattern[str]] = re.compile(r"""['"]|/\*|(?<![\w-])url\(""", re.IGNORECASE)
-CSS_LINE_TOKEN_PATTERN: Final[re.Pattern[str]] = re.compile(r"""['"]|/\*|//|(?<![\w-])url\(""", re.IGNORECASE)
+CSS_TOKEN_PATTERN: Final[re.Pattern[str]] = re.compile(r"""\\(?:\r\n|[\s\S])|['"]|/\*|(?<![\w-])url\(""", re.IGNORECASE)
+CSS_LINE_TOKEN_PATTERN: Final[re.Pattern[str]] = re.compile(r"""\\(?:\r\n|[\s\S])|['"]|/\*|//|(?<![\w-])url\(""", re.IGNORECASE)
 CSS_BLOCK_MARKS_PATTERN: Final[re.Pattern[str]] = re.compile(r"[{};]")
 
 CSS_IMPORT_PATTERN: Final[re.Pattern[str]] = re.compile(
-    r"""^[ \t]*(?P<at>@)(?:import|use|forward)(?![\w-])""",
+    r"""(?:^|(?<=;))[ \t]*(?P<at>@)(?:import|use|forward)(?![\w-])(?![ \t]*:)""",
     re.MULTILINE | re.IGNORECASE,
 )
 ```
@@ -208,7 +208,7 @@ one, so a plain `.css` file can never have its `//` cut by mistake. In both patt
 and the flag makes `URL(` match too, because CSS keywords do not care about case.
 
 **What the patterns do not decide.** `CSS_BLOCK_MARKS_PATTERN` does not know whether a mark sits inside a string or an address: the steps skip the marks the scanner has put in a literal.
-`CSS_IMPORT_PATTERN` finds only where a statement **begins**, and only at the start of a line (a statement behind other code, as in a minified file, is not found). Where it ends is decided
+`CSS_IMPORT_PATTERN` finds only where a statement **begins**, and only at the start of a line or behind a `;` (not behind a `}`). Where it ends is decided
 by walking to the first semicolon outside a string. The name must end there: `@use-foo` is not `@use`.
 
 [▲ Back to top](#-table-of-contents)

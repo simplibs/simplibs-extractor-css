@@ -4,12 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "simplibs-extractor-css"
-version = "0.1.0"
+version = "1.0.0"
 description = "The CSS add-on of simplibs-extractor: file rules for CSS, SCSS and Less projects, steps that remove comments and imports (found by a scanner that knows strings and url() addresses), an outline step and five ready profiles."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"                        # the README badge and "Requires Python" must say the same
 keywords = [
+    "simplibs-extractor-css",
     "extractor",
     "css",
     "scss",
@@ -29,7 +30,7 @@ keywords = [
     "developer-tools",
 ]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
@@ -42,13 +43,13 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "simplibs-extractor>=0.2.0",                  # Profile, register_profile, register_language, by_suffix (CHECK: the first version that has by_suffix)
-    "simplibs-text>=0.2.0",                       # remove_spans, Span (0.2.0), CLEANUP_WHITESPACE and COMPACT
-    "simplibs-actions>=0.2.2",                    # create_action: the steps as pipeline actions
-    "simplibs-path>=0.2.0",                       # the path rules (HasSuffix, NameIs, StemIs, AnyParentNameIs)
-    "simplibs-rules>=0.4.0",                      # Rule, IsIn, StartsWith, EndsWith
-    "simplibs-validate>=0.3.2",                   # @validate_call on every public function
-    "simplibs-types>=0.2.0",                      # int_positive for the depth of the outline
+    "simplibs-extractor>=1.0.0",                  # Profile, register_profile, register_language, by_suffix
+    "simplibs-text>=1.1.0",                       # remove_spans, Span (0.2.0), CLEANUP_WHITESPACE and COMPACT
+    "simplibs-actions>=1.2.0",                    # create_action: the steps as pipeline actions
+    "simplibs-path>=1.0.0",                       # the path rules (HasSuffix, NameIs, StemIs, AnyParentNameIs)
+    "simplibs-rules>=1.2.0",                      # Rule, IsIn, StartsWith, EndsWith
+    "simplibs-validate>=1.3.1",                   # @validate_call on every public function
+    "simplibs-types>=1.1.0",                      # int_positive for the depth of the outline
 ]
 
 [[project.authors]]

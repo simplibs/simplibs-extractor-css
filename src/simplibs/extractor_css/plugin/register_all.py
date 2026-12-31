@@ -1,11 +1,12 @@
 from simplibs.extractor import register_language, register_profile
+from simplibs.extractor.exceptions import SimplibsExtractorError
 from simplibs.validate import validate_call
 # Outers
 from ..constants import CSS_EXTRA_LANGUAGE_BY_SUFFIX
 from ..profiles import CSS_PROFILES
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def register_all(*, replace_existing: bool = True) -> list[str]:
     """Register every profile and language of this library in the registries of the extractor.
 
@@ -19,7 +20,7 @@ def register_all(*, replace_existing: bool = True) -> list[str]:
         The keys of the registered profiles (`"css/code-clean"`...).
 
     Raises:
-        StateError: A profile key is taken and `replace_existing` is `False`.
+        AlreadyExistsError: A profile key is taken and `replace_existing` is `False`.
         ParamError: A language suffix is taken and `replace_existing` is `False`.
     """
 

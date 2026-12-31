@@ -59,7 +59,7 @@ def test_the_block_comment_is_cut_with_its_blanks_only_when_a_blank_follows() ->
         ("a /* x", ((1, 6),), (), ("a comment on line 1 is not closed; it runs to the end of the file",)),
         ("a{}\n/* x", ((4, 8),), (), ("a comment on line 2 is not closed; it runs to the end of the file",)),
         ('a { b: "x\n}', (), ((7, 9),), ("a string on line 1 is not closed",)),
-        ("a{b:url(x\n)}", (), ((8, 9),), ("an address in url( on line 1 is not closed",)),
+        ("a{b:url(x\ny)}", (), ((8, 9),), ("an address in url( on line 1 is not closed",)),
         (
             "'a\nb{}\n/* c",
             ((7, 11),),

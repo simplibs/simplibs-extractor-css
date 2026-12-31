@@ -1,10 +1,11 @@
+from simplibs.extractor.exceptions import SimplibsExtractorError
 from simplibs.text import remove_spans
 from simplibs.validate import validate_call
 # Inners
 from ._helpers import find_import_spans, scan_checked
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def remove_css_imports(text: str, *, line_comments: bool = False) -> str:
     """Remove the statements that pull in other stylesheets: `@import`, `@use` and `@forward`.
 

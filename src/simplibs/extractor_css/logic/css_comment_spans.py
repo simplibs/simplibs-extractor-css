@@ -1,10 +1,11 @@
+from simplibs.extractor.exceptions import SimplibsExtractorError
 from simplibs.text import Span
 from simplibs.validate import validate_call
 # Inners
 from ._helpers import find_comments
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def css_comment_spans(text: str, *, line_comments: bool = False, keep_license: bool = False) -> list[Span]:
     """Find the comments of a stylesheet.
 

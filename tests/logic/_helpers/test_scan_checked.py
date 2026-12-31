@@ -21,7 +21,7 @@ def test_line_comments_are_passed_on_to_the_scanner() -> None:
     [
         ("a /* x", ["a comment on line 1 is not closed; it runs to the end of the file"]),
         ('a { b: "x\n}', ["a string on line 1 is not closed"]),
-        ("a{b:url(x\n)}", ["an address in url( on line 1 is not closed"]),
+        ("a{b:url(x\ny)}", ["an address in url( on line 1 is not closed"]),
         (
             "'a\nb{}\n/* c",
             ["a string on line 1 is not closed", "a comment on line 3 is not closed; it runs to the end of the file"],

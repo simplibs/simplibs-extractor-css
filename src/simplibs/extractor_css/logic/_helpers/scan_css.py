@@ -40,15 +40,20 @@ def scan_css(text: str, *, line_comments: bool = False) -> CssScan:
         start = found.start()
         token = found.group()
 
-        # 3. A quoted string
-        if token in ("'", '"'):
+        # 3. An escaped character is part of a name: it opens no string, comment or block
+        if token[0] == "\\":
+            literals.append((start, found.end()))
+            position = found.end()
+
+        # 4. A quoted string
+        elif token in ("'", '"'):
             end, closed = skip_css_string(text, start)
             literals.append((start, end))
             if not closed:
                 problems.append(f"a string on line {line_of(text, start)} is not closed")
             position = end
 
-        # 4. A block comment
+        # 5. A block comment
         elif token == "/*":
             end, closed = skip_css_comment(text, start)
             if not closed:
@@ -61,14 +66,16 @@ def scan_css(text: str, *, line_comments: bool = False) -> CssScan:
                 glued.append(span)
             position = end
 
-        # 5. A line comment (SCSS and Less only: the pattern finds it only then)
+        # 6. A line comment (SCSS and Less only: the pattern finds it only then)
         elif token == "//":
             newline = text.find("\n", start)
             end = length if newline == -1 else newline
+            if text[end - 1] == "\r":
+                end -= 1                        # the line ending stays whole
             comments.append((find_blanks_start(text, start), end))
             position = end
 
-        # 6. An unquoted address behind `url(`
+        # 7. An unquoted address behind `url(`
         else:
             end, closed = skip_css_url(text, found.end())
             if end > found.end():
@@ -90,7 +97,7 @@ in `url(//cdn.example.com/a.css)` is never taken for a comment.
 
 ## Not a Parser
 It builds no tree. It follows only what decides where a comment begins:
-quotes, `url(`, `/*` and, for the preprocessors, `//`. That is why it cannot
+escapes, quotes, `url(`, `/*` and, for the preprocessors, `//`. That is why it cannot
 fail: there is no syntax it refuses.
 
 ## It Jumps

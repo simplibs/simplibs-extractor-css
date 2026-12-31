@@ -16,6 +16,10 @@ from .CSS_TOKEN_PATTERN import CSS_TOKEN_PATTERN
 _DESIGN_NOTES = """
 # constants — Fixed Values of simplibs-extractor-css
 
+## Purpose
+The fixed values of the library: suffixes, folder names, the marks that decide
+and the patterns of the scanner.
+
 Plain imports, no `__all__` (the package root decides what is public).
 
 ## Internal Components Registry

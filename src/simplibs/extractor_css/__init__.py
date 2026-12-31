@@ -49,6 +49,12 @@ and the internals: `_helpers/` inside `logic`.
 The steps find ranges of characters as `simplibs.text.Span`. The type is not
 defined here, it is taken from `simplibs-text`.
 
+## Errors
+The library has no exception class of its own. The refusals of every public
+function and action carry the mark of the extractor family, so one
+`except SimplibsExtractorError` covers the extractor and its add-ons. The mark
+is imported from `simplibs.extractor.exceptions` and is not re-exported here.
+
 ## Layering
 `constants` ← `file_rules` ← `logic` ← `actions` ← `presets` ← `profiles` ← `plugin`.
 Each layer imports only from the layers on its left; the root imports from the ones it exports.

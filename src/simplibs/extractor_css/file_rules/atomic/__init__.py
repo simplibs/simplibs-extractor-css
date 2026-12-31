@@ -8,6 +8,9 @@ from .VCS_DIRS import VCS_DIRS
 _DESIGN_NOTES = """
 # atomic — The Shared Pieces of the File Rules
 
+## Purpose
+The single conditions that the rules for stylesheets are built from.
+
 Plain imports, no `__all__` (the package root decides what is public).
 
 ## Internal Components Registry

@@ -3,6 +3,7 @@ from importlib.metadata import entry_points
 import pytest
 from simplibs.exception import AlreadyExistsError, ParamError
 from simplibs.extractor import Profile, get_profile, register_language, register_profile
+from simplibs.extractor.exceptions import SimplibsExtractorError
 from simplibs.extractor.registry._helpers import LANGUAGE_REGISTRY, PROFILE_REGISTRY
 from simplibs.extractor_css.constants import CSS_EXTRA_LANGUAGE_BY_SUFFIX
 from simplibs.extractor_css.file_rules import CSS_BASE
@@ -79,14 +80,16 @@ def test_a_taken_profile_key_is_refused_when_replacing_is_off() -> None:
     register_profile(a_profile_that_takes_the_key("code-clean"))
     with pytest.raises(AlreadyExistsError) as caught:
         register_all(replace_existing=False)
-    assert caught.value.error_name == "EXTRACTOR_PROFILE_EXISTS"
+    assert caught.value.error_name == "EXTRACTOR_PROFILE_EXISTS_ERROR"
+    assert isinstance(caught.value, SimplibsExtractorError)
 
 
 def test_a_taken_language_suffix_is_refused_when_replacing_is_off() -> None:
     register_language(".scss", "other")
     with pytest.raises(ParamError) as caught:
         register_all(replace_existing=False)
-    assert caught.value.error_name == "EXTRACTOR_CONFIG_INVALID"
+    assert caught.value.error_name == "EXTRACTOR_CONFIG_INVALID_ERROR"
+    assert isinstance(caught.value, SimplibsExtractorError)
 
 
 def test_with_nothing_taken_replacing_off_registers_everything() -> None:

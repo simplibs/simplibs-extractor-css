@@ -43,7 +43,7 @@ SCSS and Less need only the option `line_comments=True`, so there is **no second
 * [`CssOutline`](#cssoutline)
 * [Errors of this package](#errors-of-this-package)
 
-[⬅️ Back to main README](../README.md#-actions--pipeline-steps)
+[⬅️ Back to main README](../README.md#️-actions--pipeline-steps)
 
 ---
 
@@ -160,8 +160,20 @@ CssOutline = create_action(
 It raises no cards of its own: whatever the wrapped function raises surfaces unchanged (see [the errors of `logic`](logic/README_EXTRACTOR_CSS_LOGIC.md#errors-of-this-package)). A wrong type of a constructor option
 or of the text is a `ValidationError`, and a stylesheet that looks damaged is a warning, not an error.
 
+Both refusals carry the mark `SimplibsExtractorError`, when the action is built and when it is called:
+
+```python
+from simplibs.extractor.exceptions import SimplibsExtractorError
+from simplibs.extractor_css.actions import CssOutline
+
+try:
+    CssOutline(max_depth=0)            # a refused option; CssOutline()(5) is caught the same way
+except SimplibsExtractorError as error:
+    print(error)
+```
+
 [▲ Back to top](#-table-of-contents)
 
 ---
 
-[⬅️ Back to main README](../README.md#-actions--pipeline-steps)
+[⬅️ Back to main README](../README.md#️-actions--pipeline-steps)

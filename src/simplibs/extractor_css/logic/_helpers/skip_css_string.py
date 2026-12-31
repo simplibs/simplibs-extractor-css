@@ -17,7 +17,7 @@ def skip_css_string(text: str, start: int) -> tuple[int, bool]:
     while position < length:
         character = text[position]
         if character == "\\":
-            position += 2
+            position += 3 if text.startswith("\r\n", position + 1) else 2
         elif character == quote:
             return position + 1, True
         elif character == "\n":
@@ -42,5 +42,6 @@ reports the line.
 
 ## Escapes
 A backslash takes the next character, so `"a\\"b"` is one string and a
-backslash at the end of a line continues the string on the next one.
+backslash at the end of a line continues the string on the next one, with
+either kind of line ending.
 """

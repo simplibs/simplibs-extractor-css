@@ -2,6 +2,8 @@ import importlib
 from pathlib import Path
 
 import pytest
+from simplibs.exception import ValidationError
+from simplibs.extractor.exceptions import SimplibsExtractorError
 
 PACKAGE_NAME = "extractor_css"
 
@@ -80,3 +82,60 @@ def test_a_sub_package_lists_exactly_its_agreed_names(domain: str) -> None:
 
 def test_the_package_is_marked_as_typed() -> None:
     assert (Path(package.__file__).parent / "py.typed").is_file()
+
+
+# -- Every refused parameter carries the mark of the extractor family ------------------------------------------------------------
+
+actions = importlib.import_module(f"simplibs.{PACKAGE_NAME}.actions")
+
+# (public name, positional arguments, keyword arguments) - one wrong value in each
+REFUSED_BY_FUNCTIONS: list[tuple[str, tuple, dict]] = [
+    ("css_comment_spans", (5,), {}),
+    ("css_comment_spans", ("",), {"line_comments": 5}),
+    ("css_comment_spans", ("",), {"keep_license": None}),
+    ("css_outline", (None,), {}),
+    ("css_outline", ("",), {"line_comments": 5}),
+    ("css_outline", ("",), {"max_depth": 0}),
+    ("remove_css_imports", (b"x",), {}),
+    ("remove_css_imports", ("",), {"line_comments": None}),
+    ("strip_css_comments", (5,), {}),
+    ("strip_css_comments", ("",), {"line_comments": 5}),
+    ("strip_css_comments", ("",), {"keep_license": None}),
+    ("register_all", (), {"replace_existing": "yes"}),
+]
+
+# (action name, one wrong option of its constructor)
+REFUSED_BY_CONSTRUCTORS: list[tuple[str, dict]] = [
+    ("CssOutline", {"line_comments": 5}),
+    ("CssOutline", {"max_depth": 0}),
+    ("RemoveCssImports", {"line_comments": 5}),
+    ("StripCssComments", {"line_comments": 5}),
+    ("StripCssComments", {"keep_license": None}),
+]
+
+
+def test_every_public_function_and_action_is_checked_for_the_mark() -> None:
+    assert {name for name, _, _ in REFUSED_BY_FUNCTIONS} == set(CALLABLES)
+    assert {name for name, _ in REFUSED_BY_CONSTRUCTORS} == DOMAINS["actions"]
+
+
+@pytest.mark.parametrize(("name", "args", "kwargs"), REFUSED_BY_FUNCTIONS)
+def test_a_refused_parameter_of_a_function_carries_the_mark(name: str, args: tuple, kwargs: dict) -> None:
+    with pytest.raises(SimplibsExtractorError) as caught:
+        getattr(package, name)(*args, **kwargs)
+    assert isinstance(caught.value, ValidationError)
+
+
+@pytest.mark.parametrize(("name", "options"), REFUSED_BY_CONSTRUCTORS)
+def test_a_refused_option_of_an_action_carries_the_mark(name: str, options: dict) -> None:
+    with pytest.raises(SimplibsExtractorError) as caught:
+        getattr(actions, name)(**options)
+    assert isinstance(caught.value, ValidationError)
+
+
+@pytest.mark.parametrize("name", sorted(DOMAINS["actions"]))
+def test_a_refused_input_of_an_action_carries_the_mark(name: str) -> None:
+    action = getattr(actions, name)()
+    with pytest.raises(SimplibsExtractorError) as caught:
+        action(5)
+    assert isinstance(caught.value, ValidationError)

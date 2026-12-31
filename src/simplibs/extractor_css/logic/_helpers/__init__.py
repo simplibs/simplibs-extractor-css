@@ -22,6 +22,9 @@ from .warn_scan_problems import warn_scan_problems
 _DESIGN_NOTES = """
 # _helpers — The Scanner and Its Parts
 
+## Purpose
+The scanner that the steps share, and the small parts it is made of.
+
 Private. Plain imports, no `__all__`.
 
 ## Internal Components Registry

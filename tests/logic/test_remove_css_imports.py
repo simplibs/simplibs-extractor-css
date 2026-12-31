@@ -87,7 +87,7 @@ def test_a_second_run_changes_nothing(text: str) -> None:
 
 @pytest.mark.parametrize(
     "text",
-    ['@import "a";\n/* x', '@import "a";\n.a { content: "x\n}', '@import "a";\n.a{b:url(x\n)}'],
+    ['@import "a";\n/* x', '@import "a";\n.a { content: "x\n}', '@import "a";\n.a{b:url(x\ny)}'],
     ids=["comment", "string", "address"],
 )
 def test_a_damaged_file_comes_back_unchanged_with_a_warning(text: str) -> None:
@@ -105,3 +105,23 @@ def test_a_healthy_file_gives_no_warning() -> None:
 def test_a_text_that_is_not_a_str_is_refused(text: object) -> None:
     with pytest.raises(ValidationError):
         remove_css_imports(text)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ('@use "x" with (\n  $a: #{$b},\n  $c: 1\n);\n.a {}\n', ".a {}\n"),
+        ('@import "@{a}/x" (less);\n.a {}\n', ".a {}\n"),
+        ('@import "a";@import "b";\n.a {}\n', ".a {}\n"),
+        ('@import "a"; @import "b";\n.a {}\n', ".a {}\n"),
+        ("@use: 5px;\n@import : red;\n", "@use: 5px;\n@import : red;\n"),
+    ],
+    ids=["multiline-interpolation", "less-path", "same-line", "same-line-blank", "less-variables"],
+)
+def test_only_whole_import_statements_are_removed(text: str, expected: str) -> None:
+    assert remove_css_imports(text, line_comments=True) == expected
+
+
+def test_a_semicolon_inside_an_interpolation_does_not_end_the_statement() -> None:
+    text = '@use "x" with ($a: #{";" + $b; $c});\n.a {}\n'
+    assert remove_css_imports(text, line_comments=True) == ".a {}\n"

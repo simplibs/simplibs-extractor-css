@@ -1,4 +1,5 @@
 from simplibs.actions import create_action
+from simplibs.extractor.exceptions import SimplibsExtractorError
 # Outers
 from ..logic import strip_css_comments
 
@@ -7,6 +8,7 @@ StripCssComments = create_action(
     strip_css_comments,
     main_param="text",
     class_name="StripCssComments",
+    exception=SimplibsExtractorError,
 )
 """Action wrapping `strip_css_comments` — takes the comments out of the stylesheet flowing in."""
 

@@ -130,7 +130,7 @@ def test_a_second_run_changes_nothing(text: str) -> None:
 
 @pytest.mark.parametrize(
     "text",
-    ["a{} /* x", "a{}\n/* x\nb{}", 'a { b: "x\n}', "a{b:url(x\n)}", "a /* x */ b /* y"],
+    ["a{} /* x", "a{}\n/* x\nb{}", 'a { b: "x\n}', "a{b:url(x\ny)}", "a /* x */ b /* y"],
     ids=["comment", "comment-over-lines", "string", "address", "good-then-bad"],
 )
 def test_a_damaged_file_comes_back_unchanged_with_a_warning(text: str) -> None:
@@ -148,3 +148,21 @@ def test_a_healthy_file_gives_no_warning() -> None:
 def test_a_text_that_is_not_a_str_is_refused(text: object) -> None:
     with pytest.raises(ValidationError):
         strip_css_comments(text)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (".a\\'b { x: 1 } /* c */\n", ".a\\'b { x: 1 }\n"),
+        (".a\\/*b { x: 1 } /* c */\n", ".a\\/*b { x: 1 }\n"),
+        ("a { b: url(x.png\n); } /* c */\n", "a { b: url(x.png\n); }\n"),
+        ('a { c: "x\\\r\ny"; } /* c */\r\n', 'a { c: "x\\\r\ny"; }\r\n'),
+    ],
+    ids=["escaped-quote", "escaped-slash", "break-before-paren", "crlf-continuation"],
+)
+def test_valid_css_is_not_taken_for_a_damaged_file(text: str, expected: str) -> None:
+    assert strip_css_comments(text) == expected
+
+
+def test_a_line_comment_keeps_the_crlf_ending() -> None:
+    assert strip_css_comments("a: 1; // c\r\nb: 2;\r\n", line_comments=True) == "a: 1;\r\nb: 2;\r\n"

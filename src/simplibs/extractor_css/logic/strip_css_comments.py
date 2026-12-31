@@ -1,9 +1,10 @@
+from simplibs.extractor.exceptions import SimplibsExtractorError
 from simplibs.validate import validate_call
 # Inners
 from ._helpers import find_comments, remove_with_gaps
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def strip_css_comments(text: str, *, line_comments: bool = False, keep_license: bool = False) -> str:
     """Remove the comments of a stylesheet.
 

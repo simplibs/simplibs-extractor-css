@@ -1,4 +1,5 @@
 from simplibs.actions import create_action
+from simplibs.extractor.exceptions import SimplibsExtractorError
 # Outers
 from ..logic import css_outline
 
@@ -7,6 +8,7 @@ CssOutline = create_action(
     css_outline,
     main_param="text",
     class_name="CssOutline",
+    exception=SimplibsExtractorError,
 )
 """Action wrapping `css_outline` — turns the stylesheet flowing in into the list of its selectors and at-rules."""
 

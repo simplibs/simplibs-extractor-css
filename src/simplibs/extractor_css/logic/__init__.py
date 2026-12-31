@@ -7,6 +7,9 @@ from .strip_css_comments import strip_css_comments
 _DESIGN_NOTES = """
 # logic — The Steps That Read Stylesheets
 
+## Purpose
+The steps of the library as plain functions: comments, imports and the outline.
+
 Plain imports, no `__all__` (the package root decides what is public).
 
 ## Internal Components Registry

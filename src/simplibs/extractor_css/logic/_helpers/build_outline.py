@@ -1,3 +1,4 @@
+# Outers
 from ...constants import CSS_BLOCK_MARKS_PATTERN
 # Inners
 from .CssScan import CssScan
@@ -33,8 +34,8 @@ def build_outline(text: str, scan: CssScan, max_depth: int | None) -> tuple[list
             continue
         character = mark.group()
 
-        # 2. `#{ ... }` of SCSS is a value inside a name, not a block
-        if character == "{" and position > 0 and blanked[position - 1] == "#":
+        # 2. `#{ ... }` of SCSS and `@{ ... }` of Less are values inside a name, not blocks
+        if character == "{" and position > 0 and blanked[position - 1] in "#@":
             interpolation += 1
             continue
         if interpolation:
@@ -90,9 +91,9 @@ SCSS and Less. Each level is indented by two spaces.
 ## `max_depth`
 `1` lists only the top level, `2` adds one level below it, `None` lists all.
 
-## SCSS Interpolation
-`.col-#{$i} { ... }` has a brace that is not a block. A `{` right behind a `#`
-is counted separately and does not become a header or a level.
+## Interpolation
+`.col-#{$i} { ... }` (SCSS) and `.col-@{i} { ... }` (Less) have a brace that is
+not a block. A `{` right behind a `#` or an `@` is counted separately and does not become a header or a level.
 
 ## Known Limits
 SCSS nested properties (`font: { family: x; }`) are listed as a block with the

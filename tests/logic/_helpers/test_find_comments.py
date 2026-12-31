@@ -52,7 +52,7 @@ def test_a_line_comment_with_a_licence_tag_is_kept_like_a_block_comment() -> Non
     assert comments_of("// @license MIT\n// drop\n", line_comments=True, keep_license=True) == ([(16, 23)], [])
 
 
-@pytest.mark.parametrize("text", ["a /* x", 'a { b: "x\n}', "a{b:url(x\n)}"])
+@pytest.mark.parametrize("text", ["a /* x", 'a { b: "x\n}', "a{b:url(x\ny)}"])
 def test_a_damaged_file_gives_nothing_to_cut_and_a_warning(text: str) -> None:
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")

@@ -56,8 +56,8 @@ Registers every profile and language of this library in the registries of the ex
 * `list[str]`: The keys of the registered profiles, in the order of [`CSS_PROFILES`](README_EXTRACTOR_CSS_PROFILES.md#css_profiles) (`"css/code-clean"`, …).
 
 **Raises:**
-* `AlreadyExistsError` (`EXTRACTOR_PROFILE_EXISTS`): A profile key is already registered and `replace_existing` is `False`.
-* `ParamError`: A language suffix is already registered and `replace_existing` is `False`.
+* `AlreadyExistsError` (`EXTRACTOR_PROFILE_EXISTS_ERROR`): A profile key is already registered and `replace_existing` is `False`.
+* `ParamError` (`EXTRACTOR_CONFIG_INVALID_ERROR`): A language suffix is already registered and `replace_existing` is `False`.
 
 **Example usage:**
 ```python
@@ -96,6 +96,17 @@ def register_all(*, replace_existing: bool = True) -> list[str]:
 
 It raises no cards of its own. `register_all` raises the cards of the **extractor's registry** when it is called with `replace_existing=False` and a key is already taken (see the errors of
 [`simplibs-extractor`](https://pypi.org/project/simplibs-extractor/)); a wrong type of the argument is a `ValidationError` from `simplibs-validate`.
+All of them carry the mark `SimplibsExtractorError`:
+
+```python
+from simplibs.extractor.exceptions import SimplibsExtractorError
+from simplibs.extractor_css import register_all
+
+try:
+    register_all(replace_existing="yes")
+except SimplibsExtractorError as error:
+    print(error)
+```
 
 [▲ Back to top](#-table-of-contents)
 

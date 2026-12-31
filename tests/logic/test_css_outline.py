@@ -102,3 +102,16 @@ def test_a_healthy_file_gives_no_warning() -> None:
 def test_a_text_that_is_not_a_str_is_refused(text: object) -> None:
     with pytest.raises(ValidationError):
         css_outline(text)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (".col-@{i} { x: 1 }\n", ".col-@{i}\n"),
+        (".a { @{p}-color: red; }\n", ".a\n"),
+        (".a\\{b\\} { x: 1 }\n", ".a\\{b\\}\n"),
+    ],
+    ids=["less-in-selector", "less-in-declaration", "escaped-braces"],
+)
+def test_braces_that_open_no_block_are_not_listed(text: str, expected: str) -> None:
+    assert css_outline(text, line_comments=True) == expected

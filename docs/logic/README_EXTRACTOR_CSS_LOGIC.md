@@ -29,7 +29,7 @@ cannot tell the two apart, so it has the option `line_comments`, off by default.
 
 ## A note on the scanner
 
-Every step starts with the same single pass, `scan_css`. It is **a scanner, not a parser**: it builds no tree and follows only what decides where a comment begins — quotes, `url(`, `/*`
+Every step starts with the same single pass, `scan_css`. It is **a scanner, not a parser**: it builds no tree and follows only what decides where a comment begins — escapes, quotes, `url(`, `/*`
 and, for the preprocessors, `//`. That is why a `/*` in `content: "/*"` or a `//` in `url(//cdn.example.com/a.css)` is never taken for a comment, and why the scanner cannot fail: there is no
 syntax it refuses. It does not walk character by character either; it asks a pattern for the next stop and **jumps** there, because a stylesheet is mostly code and code holds
 nothing the scanner cares about.
@@ -58,15 +58,20 @@ def scan_css(text: str, *, line_comments: bool = False) -> CssScan:
         start = found.start()
         token = found.group()
 
-        # 3. A quoted string
-        if token in ("'", '"'):
+        # 3. An escaped character is part of a name: it opens no string, comment or block
+        if token[0] == "\\":
+            literals.append((start, found.end()))
+            position = found.end()
+
+        # 4. A quoted string
+        elif token in ("'", '"'):
             end, closed = skip_css_string(text, start)
             literals.append((start, end))
             if not closed:
                 problems.append(f"a string on line {line_of(text, start)} is not closed")
             position = end
 
-        # 4. A block comment
+        # 5. A block comment
         elif token == "/*":
             end, closed = skip_css_comment(text, start)
             if not closed:
@@ -79,14 +84,16 @@ def scan_css(text: str, *, line_comments: bool = False) -> CssScan:
                 glued.append(span)
             position = end
 
-        # 5. A line comment (SCSS and Less only: the pattern finds it only then)
+        # 6. A line comment (SCSS and Less only: the pattern finds it only then)
         elif token == "//":
             newline = text.find("\n", start)
             end = length if newline == -1 else newline
+            if text[end - 1] == "\r":
+                end -= 1                        # the line ending stays whole
             comments.append((find_blanks_start(text, start), end))
             position = end
 
-        # 6. An unquoted address behind `url(`
+        # 7. An unquoted address behind `url(`
         else:
             end, closed = skip_css_url(text, found.end())
             if end > found.end():
@@ -98,8 +105,8 @@ def scan_css(text: str, *, line_comments: bool = False) -> CssScan:
     return CssScan(tuple(comments), tuple(glued), tuple(literals), tuple(problems))
 ```
 
-The result, `CssScan`, is a frozen record of four things found together: the **comments**, the **glued** comments (those that need a space left in their place), the **literals** (strings and
-addresses, the places a statement cannot begin in) and the **problems**. The patterns are in [`constants`](../README_EXTRACTOR_CSS_CONSTANTS.md#patterns-of-the-scanner).
+The result, `CssScan`, is a frozen record of four things found together: the **comments**, the **glued** comments (those that need a space left in their place), the **literals** (strings,
+addresses and escaped characters, the places a statement cannot begin in) and the **problems**. The patterns are in [`constants`](../README_EXTRACTOR_CSS_CONSTANTS.md#patterns-of-the-scanner).
 
 </details>
 
@@ -146,7 +153,7 @@ Finds the comments of a stylesheet and reports **where they are**, for anything 
   with a warning.
 
 **Raises:**
-* Nothing of its own: a wrong type of an argument is a `ValidationError` from `simplibs-validate`.
+* Nothing of its own: a wrong type of an argument is a `ValidationError` from `simplibs-validate`, marked `SimplibsExtractorError`.
 
 **Example usage:**
 ```python
@@ -193,7 +200,7 @@ Removes the comments of a stylesheet; strings and addresses are untouched.
   back unchanged, with a warning.
 
 **Raises:**
-* Nothing of its own: a wrong type of an argument is a `ValidationError`.
+* Nothing of its own: a wrong type of an argument is a `ValidationError`, marked `SimplibsExtractorError`.
 
 **Example usage:**
 ```python
@@ -280,7 +287,7 @@ Removes the statements that pull in other stylesheets: `@import`, `@use` and `@f
 * `str`: The text without those statements; the lines they stood on disappear. A file that looks damaged comes back unchanged, with a warning.
 
 **Raises:**
-* Nothing of its own: a wrong type of an argument is a `ValidationError`.
+* Nothing of its own: a wrong type of an argument is a `ValidationError`, marked `SimplibsExtractorError`.
 
 **Example usage:**
 ```python
@@ -333,7 +340,12 @@ def find_import_spans(text: str, scan: CssScan) -> list[Span]:
         at = match.start("at")
         if protected.contains(at):
             continue
-        spans.append((_statement_start(text, at), _statement_end(blanked, protected, at)))
+        start, end = _statement_start(text, at), _statement_end(blanked, protected, at)
+
+        # 3. Statements that share a line are one span, so that the line can disappear whole
+        if spans and not text[spans[-1][1]:start].strip(" \t"):
+            start = spans.pop()[0]
+        spans.append((start, end))
 
     return spans
 
@@ -341,12 +353,20 @@ def find_import_spans(text: str, scan: CssScan) -> list[Span]:
 def _statement_end(blanked: str, protected: Protected, at: int) -> int:
 
     # 1. The first structural mark outside a string decides; only a semicolon ends the statement
+    interpolation = 0
     for mark in CSS_BLOCK_MARKS_PATTERN.finditer(blanked, at):
-        if protected.contains(mark.start()):
+        position, character = mark.start(), mark.group()
+        if protected.contains(position):
             continue
-        if mark.group() == ";":
+        if character == "{" and blanked[position - 1] in "#@":
+            interpolation += 1                  # `#{ ... }` and `@{ ... }` are values
+        elif interpolation:
+            if character == "}":
+                interpolation -= 1
+        elif character == ";":
             return mark.end()
-        break
+        else:
+            break
 
     # 2. No semicolon before a brace (or at all): the line is the statement
     newline = blanked.find("\n", at)
@@ -355,7 +375,7 @@ def _statement_end(blanked: str, protected: Protected, at: int) -> int:
 
 </details>
 
-> 💡 A statement that is **not the first thing on its line** (a minified file) is not found, and the name must end where the pattern ends: `@use-foo` is not `@use`.
+> 💡 A statement is found at the beginning of a line or behind a `;` (a minified file), not behind a `}`; a Less variable `@use:` is left alone, and the name must end where the pattern ends: `@use-foo` is not `@use`.
 
 [▲ Back to top](#-table-of-contents)
 
@@ -376,7 +396,7 @@ Writes an overview of a stylesheet: **the headers of its blocks, without the dec
   never closed, braces that do not pair up — comes back **unchanged**, with a warning.
 
 **Raises:**
-* Nothing of its own: a wrong type or value of an argument (`text=5`, `max_depth=0`) is a `ValidationError`.
+* Nothing of its own: a wrong type or value of an argument (`text=5`, `max_depth=0`) is a `ValidationError`, marked `SimplibsExtractorError`.
 
 **Example usage:**
 ```python
@@ -446,8 +466,8 @@ def build_outline(text: str, scan: CssScan, max_depth: int | None) -> tuple[list
             continue
         character = mark.group()
 
-        # 2. `#{ ... }` of SCSS is a value inside a name, not a block
-        if character == "{" and position > 0 and blanked[position - 1] == "#":
+        # 2. `#{ ... }` of SCSS and `@{ ... }` of Less are values inside a name, not blocks
+        if character == "{" and position > 0 and blanked[position - 1] in "#@":
             interpolation += 1
             continue
         if interpolation:
@@ -494,6 +514,20 @@ def build_outline(text: str, scan: CssScan, max_depth: int | None) -> tuple[list
 
 It raises no cards of its own, and **a stylesheet is never the cause of an error**: a file that looks damaged is a warning, not an exception. The one thing that raises is a wrong **type or value** of an
 argument — `text=5`, `max_depth=0` — which is a `ValidationError` from [`simplibs-validate`](https://pypi.org/project/simplibs-validate/).
+
+Every such refusal carries the mark of the extractor family, so it can be caught together with the errors of the extractor:
+
+```python
+from simplibs.extractor.exceptions import SimplibsExtractorError
+from simplibs.extractor_css import strip_css_comments
+
+try:
+    strip_css_comments(5)
+except SimplibsExtractorError as error:
+    print(error)
+```
+
+A missing or unknown argument stays a plain `TypeError`.
 
 | Situation                                                           | How it is reported                                                              |
 |---------------------------------------------------------------------|---------------------------------------------------------------------------------|

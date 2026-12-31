@@ -53,7 +53,7 @@ def test_line_comments_are_spans_only_in_a_preprocessor(line_comments: bool, spa
     assert css_comment_spans("a // x\nb", line_comments=line_comments) == spans
 
 
-@pytest.mark.parametrize("text", ["a /* x", 'a { b: "x\n}', "a{b:url(x\n)}"], ids=["comment", "string", "address"])
+@pytest.mark.parametrize("text", ["a /* x", 'a { b: "x\n}', "a{b:url(x\ny)}"], ids=["comment", "string", "address"])
 def test_a_damaged_file_has_no_spans_and_gives_a_warning(text: str) -> None:
     with pytest.warns(UserWarning, match="not closed"):
         assert css_comment_spans(text) == []

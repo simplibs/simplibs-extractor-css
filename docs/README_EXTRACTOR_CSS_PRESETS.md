@@ -236,7 +236,7 @@ CSS_LINE_OUTLINE: Final = CssOutline(line_comments=True)
 
 ### Errors of this package
 
-This package raises **no cards of its own** and takes no options: a preset accepts any text. An argument that is not a `str` is a `ValidationError` from the action that receives it, and a stylesheet that looks damaged
+This package raises **no cards of its own** and takes no options: a preset accepts any text. An argument that is not a `str` is a `ValidationError` from the action that receives it (marked `SimplibsExtractorError`), and a stylesheet that looks damaged
 is a warning, not an error (see [the errors of `logic`](logic/README_EXTRACTOR_CSS_LOGIC.md#errors-of-this-package)).
 
 [▲ Back to top](#-table-of-contents)

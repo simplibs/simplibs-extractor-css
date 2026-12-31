@@ -10,7 +10,8 @@ class CssScan:
         comments: The spans of every comment, with the blanks in front of it where they can go.
         glued: The comments (a subset of `comments`) whose removal would join two names or two
             numbers; a space has to be left in their place.
-        literals: The spans of every string and every unquoted `url(...)` address.
+        literals: The spans of every string, every unquoted `url(...)` address and every escaped
+            character outside them.
         problems: What looked damaged, one sentence each (a comment or a string that is not closed).
     """
 
@@ -26,7 +27,8 @@ _DESIGN_NOTES = """
 ## Purpose
 The scanner reads a stylesheet once and answers four questions together:
 where the comments are, which of them need a space in their place, where the
-literals are (the places a statement cannot begin in) and whether anything
+literals are (strings, addresses and escaped characters, the places a
+statement cannot begin in) and whether anything
 looked damaged.
 
 ## Why a Frozen Record

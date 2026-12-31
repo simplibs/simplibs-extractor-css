@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.0.0] - 2026-12-31
+
+The first stable release: the public API is now covered by Semantic Versioning.
+
+### 🔄 Changed
+
+* `remove_css_imports` also finds a statement behind a `;`, so several imports on one line are all removed
+* The minimum versions of the `simplibs` dependencies are raised, `simplibs-extractor` to 1.0.0 (the list is below)
+* The refused parameters of every public function and action carry the mark `SimplibsExtractorError` of the extractor family (`from simplibs.extractor.exceptions import SimplibsExtractorError`); the class of the error does not change
+* The development status is `Production/Stable`
+
+### 🐛 Fixed
+
+* An escaped character (`.a\'b`, `.a\/*b`, Tailwind class names) no longer makes a file look damaged, and an escaped brace is not a block
+* Less interpolation `@{ … }` no longer breaks the outline
+* A multi-line `@use … with (…)` holding an interpolation is removed whole
+* The Less variables `@use:`, `@import:` and `@forward:` are no longer removed as imports
+* An unquoted `url(...)` with a line break before its `)` is accepted
+* With CRLF line endings, an escaped line break in a string is accepted and a `//` comment keeps the line ending
+* The docstring of `register_all` names the exception that is really raised, `AlreadyExistsError`
+
+### 📦 Dependencies
+
+* `simplibs-extractor>=1.0.0` — the profile, the registry and `by_suffix`
+* `simplibs-text>=1.1.0` — cutting the found ranges, the `Span` type and the whitespace presets
+* `simplibs-actions>=1.2.0` — the steps as actions
+* `simplibs-path>=1.0.0` — the path rules
+* `simplibs-rules>=1.2.0` — the `Rule` object and its building blocks
+* `simplibs-validate>=1.3.1` — `@validate_call` on every public function
+* `simplibs-types>=1.1.0` — `int_positive`, the depth of the outline
+
+---
+
 ## [0.1.0] - 2026-11-15
 
 The first release: the CSS add-on of [`simplibs-extractor`](https://pypi.org/project/simplibs-extractor/).

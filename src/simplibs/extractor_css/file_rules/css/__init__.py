@@ -6,6 +6,9 @@ from .CSS_STRICT_EXCLUDE import CSS_STRICT_EXCLUDE
 _DESIGN_NOTES = """
 # css — File Rules for Stylesheets
 
+## Purpose
+The rules that say which files of a stylesheet project are worth reading.
+
 Plain imports, no `__all__` (the package root decides what is public).
 
 ## Internal Components Registry

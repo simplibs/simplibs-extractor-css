@@ -2,8 +2,8 @@ import re
 from typing import Final
 
 
-CSS_TOKEN_PATTERN: Final[re.Pattern[str]] = re.compile(r"""['"]|/\*|(?<![\w-])url\(""", re.IGNORECASE)
-"""What the scanner stops at in plain CSS: a quote, the start of a block comment, or `url(`."""
+CSS_TOKEN_PATTERN: Final[re.Pattern[str]] = re.compile(r"""\\(?:\r\n|[\s\S])|['"]|/\*|(?<![\w-])url\(""", re.IGNORECASE)
+"""What the scanner stops at in plain CSS: a backslash escape, a quote, the start of a block comment, or `url(`."""
 
 
 _DESIGN_NOTES = """
@@ -11,8 +11,12 @@ _DESIGN_NOTES = """
 
 ## Purpose
 The scanner does not look at every character. It asks this pattern for the
-next place where a string, a comment or an unquoted address may begin, and
-jumps there. Everything in between is plain code.
+next place where an escape, a string, a comment or an unquoted address may
+begin, and jumps there. Everything in between is plain code.
+
+## Escapes
+`.a\\'b` holds a quote that opens no string. A backslash is taken together with
+the character behind it (both characters of a CRLF line ending).
 
 ## `url(`
 An unquoted address may contain `//` and `/*` (`url(//cdn.example.com/a.css)`),
